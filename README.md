@@ -192,7 +192,7 @@ The following diagram shows the complete force-logout flow.
 
 ![Force Logout Architecture](images/architecture.png)
 
-### Components
+<!-- ### Components
 
 **User**
 
@@ -212,7 +212,7 @@ The external identity provider and source of the user's authentication/block sta
 
 **Application Session Store**
 
-The application's session-management layer. When a user is blocked, all sessions associated with that user are invalidated.
+The application's session-management layer. When a user is blocked, all sessions associated with that user are invalidated. -->
 
 ---
 
