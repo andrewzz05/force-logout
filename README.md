@@ -190,7 +190,25 @@ Because block-status information is stored in a distributed cache, multiple appl
 
 The following diagram shows the complete force-logout flow.
 
-![Force Logout Architecture](images/architecture.png)
+<!-- ![Force Logout Architecture](images/architecture.png) -->
+
+```mermaid
+flowchart LR
+    U([User]) -->|API request| APP[Web App]
+    APP -->|Check blocked status| CACHE[(Distributed Cache)]
+    CACHE -->|Cache miss / expired entry| AUTH[Auth0]
+    AUTH -->|Blocked status| CACHE
+    CACHE -->|Return cached status| APP
+    APP -->|Allow request or reject access| U
+
+    classDef actor fill:#f5f7fa,stroke:#475569,color:#0f172a,stroke-width:1.5px;
+    classDef service fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
+    classDef storage fill:#ecfdf5,stroke:#059669,color:#0f172a,stroke-width:1.8px;
+    class U actor;
+    class APP,AUTH service;
+    class CACHE storage;
+```
+
 
 <!-- ### Components
 
