@@ -268,8 +268,8 @@ Depending on the implementation, you will need:
 ### 1. Clone the repository
 
 ```bash
-git clone <REPOSITORY_URL>
-cd <REPOSITORY_NAME>
+git clone https://github.com/andrewzz05/force-logout.git
+cd force-logout
 ```
 
 ### 2. Configure environment variables
