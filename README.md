@@ -13,9 +13,9 @@ This project addresses that problem by checking a user's blocked status during A
 * [Overview](#-overview)
 * [Key Features](#-key-features)
 * [Architecture](#-architecture)
-* [Request Flow](#-request-flow)
+<!-- * [Request Flow](#-request-flow) -->
 * [Quickstart](#-quickstart)
-* [Usage](#-usage)
+<!-- * [Usage](#-usage) -->
 * [Security Considerations](#-security-considerations)
 * [FAQ](#-faq)
 * [Future Improvements](#-future-improvements)
@@ -35,7 +35,7 @@ The system has three primary goals:
 
 A distributed cache sits between the web application and Auth0 so that the application does not need to query Auth0 on every API request.
 
-### The core flow
+### Core flow and usage
 
 ```text
 User
@@ -74,6 +74,39 @@ Web Application
      │
      └──► Prevent future login attempts
 ```
+
+### 1. User makes an API request
+
+The request reaches the web application with the user's authentication credentials/access token.
+
+### 2. Application checks the distributed cache
+
+The application looks up the user's block status.
+
+### 3. Cache hit
+
+If the cached value is still valid, the application can immediately determine whether the user is blocked.
+
+### 4. Cache miss or stale entry
+
+The application queries Auth0 for the current status and stores the result in the distributed cache with a TTL.
+
+### 5. User is not blocked
+
+The request continues normally.
+
+### 6. User is blocked
+
+The application:
+
+1. Invalidates all active sessions for the user.
+2. Rejects the current request.
+3. Marks/enforces the user as blocked for future authentication attempts.
+4. Returns an appropriate authentication/authorization response to the client.
+
+### 7. Future login attempt
+
+If the same user attempts to authenticate again, the login flow checks the blocked state and rejects the login.
 
 ---
 
@@ -183,7 +216,7 @@ The application's session-management layer. When a user is blocked, all sessions
 
 ---
 
-## 🔄 Request Flow
+<!-- ## 🔄 Request Flow
 
 ### 1. User makes an API request
 
@@ -216,7 +249,7 @@ The application:
 
 ### 7. Future login attempt
 
-If the same user attempts to authenticate again, the login flow checks the blocked state and rejects the login.
+If the same user attempts to authenticate again, the login flow checks the blocked state and rejects the login. -->
 
 ---
 
@@ -304,7 +337,7 @@ Block status
 
 ---
 
-## 💻 Usage
+<!-- ## 💻 Usage
 
 ### Normal user
 
@@ -357,7 +390,7 @@ Reject request
 
 The user's next login attempt is also rejected.
 
----
+--- -->
 
 <!--
 
@@ -430,13 +463,13 @@ The application first checks the distributed cache. Auth0 is queried when the ca
 
 ---
 
-### What happens to a user's existing sessions?
+<!-- ### What happens to a user's existing sessions?
 
 All active **application sessions belonging to the blocked user are invalidated**.
 
 The user is then effectively logged out of the application.
 
----
+--- -->
 
 ### Why isn't invalidating the Auth0 session enough?
 
