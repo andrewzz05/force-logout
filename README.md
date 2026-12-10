@@ -11,8 +11,8 @@ This project addresses that problem by checking a user's blocked status during A
 ## 📋 Table of Contents
 
 * [Overview](#-overview)
-* [Key Features](#-key-features)
 * [Architecture](#-architecture)
+* [Key Features](#-key-features)
 <!-- * [Request Flow](#-request-flow) -->
 * [Quickstart](#-quickstart)
 <!-- * [Usage](#-usage) -->
@@ -37,7 +37,7 @@ A distributed cache sits between the web application and Auth0 so that the appli
 
 ### Core flow and usage
 
-```text
+<!-- ```text
 User
   │
   │ API request
@@ -73,7 +73,7 @@ Web Application
      ├──► Terminate all active application sessions
      │
      └──► Prevent future login attempts
-```
+``` -->
 
 ### 1. User makes an API request
 
@@ -107,6 +107,31 @@ The application:
 ### 7. Future login attempt
 
 If the same user attempts to authenticate again, the login flow checks the blocked state and rejects the login.
+
+---
+
+## 🏗️ Architecture
+
+The following diagram shows the complete force-logout flow.
+
+<!-- ![Force Logout Architecture](images/architecture.png) -->
+
+```mermaid
+flowchart LR
+    U([User]) -->|API request| APP[Web App]
+    APP -->|Check blocked status| CACHE[(Distributed Cache)]
+    CACHE -->|Cache miss / expired entry| AUTH[Auth0]
+    AUTH -->|Blocked status| CACHE
+    CACHE -->|Return cached status| APP
+    APP -->|Allow request or reject access| U
+
+    classDef actor fill:#f5f7fa,stroke:#475569,color:#0f172a,stroke-width:1.5px;
+    classDef service fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
+    classDef storage fill:#ecfdf5,stroke:#059669,color:#0f172a,stroke-width:1.8px;
+    class U actor;
+    class APP,AUTH service;
+    class CACHE storage;
+```
 
 ---
 
@@ -186,28 +211,12 @@ Because block-status information is stored in a distributed cache, multiple appl
 
 ---
 
-## 🏗️ Architecture
+<!-- ## 🏗️ Architecture
 
 The following diagram shows the complete force-logout flow.
 
-<!-- ![Force Logout Architecture](images/architecture.png) -->
-
-```mermaid
-flowchart LR
-    U([User]) -->|API request| APP[Web App]
-    APP -->|Check blocked status| CACHE[(Distributed Cache)]
-    CACHE -->|Cache miss / expired entry| AUTH[Auth0]
-    AUTH -->|Blocked status| CACHE
-    CACHE -->|Return cached status| APP
-    APP -->|Allow request or reject access| U
-
-    classDef actor fill:#f5f7fa,stroke:#475569,color:#0f172a,stroke-width:1.5px;
-    classDef service fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
-    classDef storage fill:#ecfdf5,stroke:#059669,color:#0f172a,stroke-width:1.8px;
-    class U actor;
-    class APP,AUTH service;
-    class CACHE storage;
-```
+![Force Logout Architecture](images/architecture.png)
+ -->
 
 
 <!-- ### Components
@@ -232,7 +241,7 @@ The external identity provider and source of the user's authentication/block sta
 
 The application's session-management layer. When a user is blocked, all sessions associated with that user are invalidated. -->
 
----
+<!-- --- -->
 
 <!-- ## 🔄 Request Flow
 
