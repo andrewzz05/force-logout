@@ -158,6 +158,18 @@ When a blocked user is detected, the application invalidates **all active sessio
 
 This is intentionally an application-level operation:
 
+```mermaid
+flowchart TD
+    DETECTED([Blocked user detected]) --> INVALIDATE[Invalidate all application sessions]
+    INVALIDATE --> REVOKED[Existing sessions can no longer access the application]
+
+    classDef event fill:#fef2f2,stroke:#dc2626,color:#450a0a,stroke-width:1.8px;
+    classDef action fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
+    class DETECTED event;
+    class INVALIDATE,REVOKED action;
+```
+
+<!--
 ```text
 Blocked user detected
         │
@@ -167,6 +179,7 @@ Invalidate user's sessions
         ▼
 Existing sessions can no longer access the application
 ```
+-->
 
 ---
 
@@ -176,6 +189,21 @@ Session invalidation alone is insufficient because the user could simply authent
 
 The application therefore also enforces the blocked state during authentication:
 
+```mermaid
+flowchart TD
+    LOGIN([Login attempt]) --> CHECK{Is the user blocked?}
+    CHECK -->|Yes| REJECT[Reject login]
+    CHECK -->|No| ALLOW[Allow login]
+
+    classDef decision fill:#fff7ed,stroke:#ea580c,color:#431407,stroke-width:1.8px;
+    classDef deny fill:#fef2f2,stroke:#dc2626,color:#450a0a,stroke-width:1.8px;
+    classDef allow fill:#ecfdf5,stroke:#059669,color:#052e16,stroke-width:1.8px;
+    class CHECK decision;
+    class REJECT deny;
+    class ALLOW allow;
+```
+
+<!--
 ```text
 Login attempt
      │
@@ -186,6 +214,7 @@ Is user blocked?
   │         │
 Reject     Login
 ```
+-->
 
 ---
 
@@ -209,7 +238,7 @@ Because block-status information is stored in a distributed cache, multiple appl
 -->
 ![Distributed Caching](images/distributed_cache.gif)
 
----
+<!-- --- -->
 
 <!-- ## 🏗️ Architecture
 
@@ -349,6 +378,29 @@ curl \
 
 The application should:
 
+```mermaid
+flowchart TD
+    REQUEST([API request]) --> CACHE[Check distributed cache]
+    CACHE -->|Cache miss or stale| AUTH0[Look up status in Auth0]
+    CACHE -->|Cache hit| STATUS{Check block status}
+    AUTH0 --> STATUS
+    STATUS -->|Not blocked| NORMAL[Continue normal request flow]
+    STATUS -->|Blocked| LOGOUT[Force logout sessions]
+    LOGOUT --> REJECT[Reject request and future login]
+
+    classDef event fill:#f5f7fa,stroke:#475569,color:#0f172a,stroke-width:1.5px;
+    classDef decision fill:#fff7ed,stroke:#ea580c,color:#431407,stroke-width:1.8px;
+    classDef service fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
+    classDef deny fill:#fef2f2,stroke:#dc2626,color:#450a0a,stroke-width:1.8px;
+    classDef allow fill:#ecfdf5,stroke:#059669,color:#052e16,stroke-width:1.8px;
+    class REQUEST event;
+    class STATUS decision;
+    class CACHE,AUTH0 service;
+    class LOGOUT,REJECT deny;
+    class NORMAL allow;
+```
+
+<!--
 ```text
 API request
     ↓
@@ -365,6 +417,7 @@ Block status
 │               │ + reject login │
 └───────────────┴────────────────┘
 ```
+-->
 
 ---
 
