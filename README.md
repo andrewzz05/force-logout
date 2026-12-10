@@ -11,11 +11,11 @@ This project addresses that problem by checking a user's blocked status during A
 ## 📋 Table of Contents
 
 * [Overview](#-overview)
-* [Key Features](#-key-features)
 * [Architecture](#-architecture)
-* [Request Flow](#-request-flow)
+* [Key Features](#-key-features)
+<!-- * [Request Flow](#-request-flow) -->
 * [Quickstart](#-quickstart)
-* [Usage](#-usage)
+<!-- * [Usage](#-usage) -->
 * [Security Considerations](#-security-considerations)
 * [FAQ](#-faq)
 * [Future Improvements](#-future-improvements)
@@ -35,9 +35,9 @@ The system has three primary goals:
 
 A distributed cache sits between the web application and Auth0 so that the application does not need to query Auth0 on every API request.
 
-### The core flow
+### Core flow and usage
 
-```text
+<!-- ```text
 User
   │
   │ API request
@@ -73,117 +73,7 @@ Web Application
      ├──► Terminate all active application sessions
      │
      └──► Prevent future login attempts
-```
-
----
-
-## ✨ Key Features
-
-### ⚡ Distributed block-status cache
-
-The application first checks a shared distributed cache rather than querying Auth0 for every request.
-
-This reduces:
-
-* Auth0 API traffic
-* Request latency
-* Dependency on Auth0 availability
-* Repeated lookups across application instances
-
-Cached entries use a **TTL**, allowing the system to balance performance against how quickly newly blocked users are detected.
-
----
-
-### 🔒 Force logout
-
-When a blocked user is detected, the application invalidates **all active sessions belonging to that user**.
-
-This is intentionally an application-level operation:
-
-```text
-Blocked user detected
-        │
-        ▼
-Invalidate user's sessions
-        │
-        ▼
-Existing sessions can no longer access the application
-```
-
----
-
-### 🚫 Prevent future logins
-
-Session invalidation alone is insufficient because the user could simply authenticate again.
-
-The application therefore also enforces the blocked state during authentication:
-
-```text
-Login attempt
-     │
-     ▼
-Is user blocked?
-   /       \
- Yes       No
-  │         │
-Reject     Login
-```
-
----
-
-### 🌐 Horizontally scalable
-
-Because block-status information is stored in a distributed cache, multiple application instances can share the same state:
-
-<!-- 
-```text
-                ┌──────────────┐
-                │ Distributed  │
-                │    Cache     │
-                └──────┬───────┘
-                       │
-          ┌────────────┼────────────┐
-          ▼            ▼            ▼
-      App Server    App Server    App Server
-          │            │            │
-          └────────────┴────────────┘
-```
--->
-![Distributed Caching](images/distributed_cache.gif)
-
----
-
-## 🏗️ Architecture
-
-The following diagram shows the complete force-logout flow.
-
-![Force Logout Architecture](images/architecture.png)
-
-### Components
-
-**User**
-
-The client making authenticated requests and attempting to log in.
-
-**Web Application**
-
-The application's backend. It performs the block-status check and owns application session invalidation.
-
-**Distributed Cache**
-
-A shared cache such as Redis or Memcached containing the user's block status.
-
-**Auth0**
-
-The external identity provider and source of the user's authentication/block status.
-
-**Application Session Store**
-
-The application's session-management layer. When a user is blocked, all sessions associated with that user are invalidated.
-
----
-
-## 🔄 Request Flow
+``` -->
 
 ### 1. User makes an API request
 
@@ -220,6 +110,205 @@ If the same user attempts to authenticate again, the login flow checks the block
 
 ---
 
+## 🏗️ Architecture
+
+The following diagram shows the complete force-logout flow.
+
+<!-- ![Force Logout Architecture](images/architecture.png) -->
+
+```mermaid
+flowchart LR
+    U([User]) -->|API request| APP[Web App]
+    APP -->|Check blocked status| CACHE[(Distributed Cache)]
+    CACHE -->|Cache miss / expired entry| AUTH[Auth0]
+    AUTH -->|Blocked status| CACHE
+    CACHE -->|Return cached status| APP
+    APP -->|Allow request or reject access| U
+
+    classDef actor fill:#f5f7fa,stroke:#475569,color:#0f172a,stroke-width:1.5px;
+    classDef service fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
+    classDef storage fill:#ecfdf5,stroke:#059669,color:#0f172a,stroke-width:1.8px;
+    class U actor;
+    class APP,AUTH service;
+    class CACHE storage;
+```
+
+---
+
+## ✨ Key Features
+
+### ⚡ Distributed block-status cache
+
+The application first checks a shared distributed cache rather than querying Auth0 for every request.
+
+This reduces:
+
+* Auth0 API traffic
+* Request latency
+* Dependency on Auth0 availability
+* Repeated lookups across application instances
+
+Cached entries use a **TTL**, allowing the system to balance performance against how quickly newly blocked users are detected.
+
+---
+
+### 🔒 Force logout
+
+When a blocked user is detected, the application invalidates **all active sessions belonging to that user**.
+
+This is intentionally an application-level operation:
+
+```mermaid
+flowchart TD
+    DETECTED([Blocked user detected]) --> INVALIDATE[Invalidate all application sessions]
+    INVALIDATE --> REVOKED[Existing sessions can no longer access the application]
+
+    classDef event fill:#fef2f2,stroke:#dc2626,color:#450a0a,stroke-width:1.8px;
+    classDef action fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
+    class DETECTED event;
+    class INVALIDATE,REVOKED action;
+```
+
+<!--
+```text
+Blocked user detected
+        │
+        ▼
+Invalidate user's sessions
+        │
+        ▼
+Existing sessions can no longer access the application
+```
+-->
+
+---
+
+### 🚫 Prevent future logins
+
+Session invalidation alone is insufficient because the user could simply authenticate again.
+
+The application therefore also enforces the blocked state during authentication:
+
+```mermaid
+flowchart TD
+    LOGIN([Login attempt]) --> CHECK{Is the user blocked?}
+    CHECK -->|Yes| REJECT[Reject login]
+    CHECK -->|No| ALLOW[Allow login]
+
+    classDef decision fill:#fff7ed,stroke:#ea580c,color:#431407,stroke-width:1.8px;
+    classDef deny fill:#fef2f2,stroke:#dc2626,color:#450a0a,stroke-width:1.8px;
+    classDef allow fill:#ecfdf5,stroke:#059669,color:#052e16,stroke-width:1.8px;
+    class CHECK decision;
+    class REJECT deny;
+    class ALLOW allow;
+```
+
+<!--
+```text
+Login attempt
+     │
+     ▼
+Is user blocked?
+   /       \
+ Yes       No
+  │         │
+Reject     Login
+```
+-->
+
+---
+
+### 🌐 Horizontally scalable
+
+Because block-status information is stored in a distributed cache, multiple application instances can share the same state:
+
+<!-- 
+```text
+                ┌──────────────┐
+                │ Distributed  │
+                │    Cache     │
+                └──────┬───────┘
+                       │
+          ┌────────────┼────────────┐
+          ▼            ▼            ▼
+      App Server    App Server    App Server
+          │            │            │
+          └────────────┴────────────┘
+```
+-->
+![Distributed Caching](images/distributed_cache.gif)
+
+<!-- --- -->
+
+<!-- ## 🏗️ Architecture
+
+The following diagram shows the complete force-logout flow.
+
+![Force Logout Architecture](images/architecture.png)
+ -->
+
+
+<!-- ### Components
+
+**User**
+
+The client making authenticated requests and attempting to log in.
+
+**Web Application**
+
+The application's backend. It performs the block-status check and owns application session invalidation.
+
+**Distributed Cache**
+
+A shared cache such as Redis or Memcached containing the user's block status.
+
+**Auth0**
+
+The external identity provider and source of the user's authentication/block status.
+
+**Application Session Store**
+
+The application's session-management layer. When a user is blocked, all sessions associated with that user are invalidated. -->
+
+<!-- --- -->
+
+<!-- ## 🔄 Request Flow
+
+### 1. User makes an API request
+
+The request reaches the web application with the user's authentication credentials/access token.
+
+### 2. Application checks the distributed cache
+
+The application looks up the user's block status.
+
+### 3. Cache hit
+
+If the cached value is still valid, the application can immediately determine whether the user is blocked.
+
+### 4. Cache miss or stale entry
+
+The application queries Auth0 for the current status and stores the result in the distributed cache with a TTL.
+
+### 5. User is not blocked
+
+The request continues normally.
+
+### 6. User is blocked
+
+The application:
+
+1. Invalidates all active sessions for the user.
+2. Rejects the current request.
+3. Marks/enforces the user as blocked for future authentication attempts.
+4. Returns an appropriate authentication/authorization response to the client.
+
+### 7. Future login attempt
+
+If the same user attempts to authenticate again, the login flow checks the blocked state and rejects the login. -->
+
+---
+
 ## 🚀 Quickstart
 
 ### Prerequisites
@@ -235,8 +324,8 @@ Depending on the implementation, you will need:
 ### 1. Clone the repository
 
 ```bash
-git clone <REPOSITORY_URL>
-cd <REPOSITORY_NAME>
+git clone https://github.com/andrewzz05/force-logout.git
+cd force-logout
 ```
 
 ### 2. Configure environment variables
@@ -256,6 +345,8 @@ BLOCK_STATUS_TTL=<your-block-status-ttl>
 
 > **Never commit credentials or secrets to source control.**
 
+`.gitignore` included in repo to ensure credentials and secrets are not committed.
+
 ### 3. Start the distributed cache
 
 For a local Redis instance:
@@ -273,6 +364,8 @@ docker run --name force-logout-redis \
 <START_COMMAND>
 ```
 
+**Note**: Application implementation and application start command are still a WIP.
+
 ### 5. Verify the flow
 
 Make an authenticated API request:
@@ -285,6 +378,29 @@ curl \
 
 The application should:
 
+```mermaid
+flowchart TD
+    REQUEST([API request]) --> CACHE[Check distributed cache]
+    CACHE -->|Cache miss or stale| AUTH0[Look up status in Auth0]
+    CACHE -->|Cache hit| STATUS{Check block status}
+    AUTH0 --> STATUS
+    STATUS -->|Not blocked| NORMAL[Continue normal request flow]
+    STATUS -->|Blocked| LOGOUT[Force logout sessions]
+    LOGOUT --> REJECT[Reject request and future login]
+
+    classDef event fill:#f5f7fa,stroke:#475569,color:#0f172a,stroke-width:1.5px;
+    classDef decision fill:#fff7ed,stroke:#ea580c,color:#431407,stroke-width:1.8px;
+    classDef service fill:#eaf2ff,stroke:#2563eb,color:#0f172a,stroke-width:1.8px;
+    classDef deny fill:#fef2f2,stroke:#dc2626,color:#450a0a,stroke-width:1.8px;
+    classDef allow fill:#ecfdf5,stroke:#059669,color:#052e16,stroke-width:1.8px;
+    class REQUEST event;
+    class STATUS decision;
+    class CACHE,AUTH0 service;
+    class LOGOUT,REJECT deny;
+    class NORMAL allow;
+```
+
+<!--
 ```text
 API request
     ↓
@@ -301,10 +417,11 @@ Block status
 │               │ + reject login │
 └───────────────┴────────────────┘
 ```
+-->
 
 ---
 
-## 💻 Usage
+<!-- ## 💻 Usage
 
 ### Normal user
 
@@ -357,7 +474,7 @@ Reject request
 
 The user's next login attempt is also rejected.
 
----
+--- -->
 
 <!--
 
@@ -430,13 +547,13 @@ The application first checks the distributed cache. Auth0 is queried when the ca
 
 ---
 
-### What happens to a user's existing sessions?
+<!-- ### What happens to a user's existing sessions?
 
 All active **application sessions belonging to the blocked user are invalidated**.
 
 The user is then effectively logged out of the application.
 
----
+--- -->
 
 ### Why isn't invalidating the Auth0 session enough?
 
