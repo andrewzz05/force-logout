@@ -308,6 +308,8 @@ docker run --name force-logout-redis \
 <START_COMMAND>
 ```
 
+**Note**: Application implementation and application start command are still a WIP.
+
 ### 5. Verify the flow
 
 Make an authenticated API request:
