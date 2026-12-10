@@ -289,6 +289,8 @@ BLOCK_STATUS_TTL=<your-block-status-ttl>
 
 > **Never commit credentials or secrets to source control.**
 
+`.gitignore` included in repo to ensure credentials and secrets are not committed.
+
 ### 3. Start the distributed cache
 
 For a local Redis instance:
