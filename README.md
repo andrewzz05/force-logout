@@ -11,7 +11,7 @@ This project addresses that problem by checking a user's blocked status during A
 ## 📋 Table of Contents
 
 * [Overview](#-overview)
-* [Architecture](#-architecture)
+* [Architecture](#%EF%B8%8F-architecture)
 * [Key Features](#-key-features)
 <!-- * [Request Flow](#-request-flow) -->
 * [Quickstart](#-quickstart)
